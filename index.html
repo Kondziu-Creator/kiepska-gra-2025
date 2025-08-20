@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiepska Gra</title>
+<style>
+    body {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+        font-family: cursive;
+        background-color: #ffa200;
+    }
+    #gameArea {
+        position: relative;
+        width: 1000px;
+        height: 700px;
+        background-image: url('tlo.jpg');
+        background-size: cover;
+        background-position: center;
+        border: 10px solid #00ff11;
+        overflow: hidden;
+    }
+    .target {
+        position: absolute;
+        width: 70px;
+        height: 150px;
+        cursor: pointer;
+        transition: all 0.4s ease;
+    }
+    #info {
+        margin-top: 10px;
+        text-align: cursive;
+    }
+    #musicButton {
+        margin-top: 20px;
+        padding: 5px 20px;
+        font-size: 30px;
+    }
+</style>
+</head>
+<body>
+
+<div id="gameArea"></div>
+
+<div id="info">
+    <p>Kiepska Gra - Remastered [Level]: <span id="level">1</span></p>
+    <p>Czas na kliknięcie: <span id="timeLimit">10</span> sekund</p>
+    <button id="musicButton" onclick="toggleMusic()">Włącz Lub Wyłącz</button>
+</div>
+
+<audio id="bgMusic" src="muzyka.mp3" autoplay loop></audio>
+<audio id="clickSound">
+    <source src="https://www.soundjay.com/button/sounds/button-16.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const gameArea = document.getElementById('gameArea');
+const levelDisplay = document.getElementById('level');
+const timeDisplay = document.getElementById('timeLimit');
+const clickSound = document.getElementById('clickSound');
+const bgMusic = document.getElementById('bgMusic');
+
+let level = 1;
+const maxLevel = 10;
+let timeLimit = 5000;
+let target;
+let timer;
+
+function spawnTarget() {
+    target = document.createElement('img');
+    target.src = 'target.webp';
+    target.classList.add('target');
+    gameArea.appendChild(target);
+    moveTargetRandomly();
+
+    timer = setTimeout(() => {
+        alert('Nie Zdążyłeś! Gra Skończona.');
+        resetGame();
+    }, timeLimit);
+
+    target.addEventListener('click', () => {
+        clearTimeout(timer);
+        clickSound.play();
+        gameArea.removeChild(target);
+        nextLevel();
+    });
+
+    gameArea.addEventListener('mousemove', moveTargetAway);
+}
+
+function moveTargetRandomly() {
+    const speed = Math.max(3000, 2000 - level * 80);
+    const interval = setInterval(() => {
+        if (!target) {
+            clearInterval(interval);
+            return;
+        }
+        const maxX = gameArea.clientWidth - 60;
+        const maxY = gameArea.clientHeight - 60;
+        target.style.left = Math.random() * maxX + 'px';
+        target.style.top = Math.random() * maxY + 'px';
+    }, speed);
+}
+
+function moveTargetAway(e) {
+    if (!target) return;
+
+    const rect = gameArea.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    let targetX = parseFloat(target.style.left) || 0;
+    let targetY = parseFloat(target.style.top) || 0;
+
+    const dx = mouseX - (targetX + 25);
+    const dy = mouseY - (targetY + 25);
+    const distance = Math.sqrt(dx*dx + dy*dy);
+
+    if (distance < 100) { 
+        const moveX = -dx / 2;
+        const moveY = -dy / 2;
+
+        targetX = Math.min(Math.max(targetX + moveX, 0), gameArea.clientWidth - 50);
+        targetY = Math.min(Math.max(targetY + moveY, 0), gameArea.clientHeight - 50);
+
+        target.style.left = targetX + 'px';
+        target.style.top = targetY + 'px';
+    }
+}
+
+function nextLevel() {
+    if (level >= maxLevel) {
+        alert('Gratulacje! Ukończyłeś Wszystkie Poziomy!');
+        resetGame();
+        return;
+    }
+    level++;
+    levelDisplay.textContent = level;
+    timeLimit = Math.max(1000, 5000 - level * 400);
+    timeDisplay.textContent = (timeLimit / 2000).toFixed(1);
+    spawnTarget();
+}
+
+function resetGame() {
+    level = 1;
+    levelDisplay.textContent = level;
+    timeLimit = 5000;
+    timeDisplay.textContent = (timeLimit / 2000).toFixed(1);
+    gameArea.innerHTML = '';
+    spawnTarget();
+}
+
+function toggleMusic() {
+    if (bgMusic.paused) {
+        bgMusic.play();
+    } else {
+        bgMusic.pause();
+    }
+}
+
+// Start Gry
+spawnTarget();
+</script>
+
+</body>
+</html>
